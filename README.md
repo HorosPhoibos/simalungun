@@ -35,6 +35,17 @@ npm run build:corpus
 npm run build
 ```
 
+## Kamus Balai Bahasa
+
+`public/data/smg-kamus.json` berisi ±10.000 entri dari *Kamus Bahasa Simalungun–Indonesia* (Balai Bahasa Provinsi Sumatera Utara, Edisi Kedua 2015), diambil dari PDF teks di `public/assets/aistudio/`. Penerjemah offline memakai urutan: kamus kilat aplikasi → kata yang sangat konsisten di Alkitab → kamus Balai Bahasa → statistik Alkitab.
+
+Untuk membuat ulang:
+
+```
+npm run build:kamus
+npm run build
+```
+
 ## Versi pribadi berpassword di Cloudflare (dengan Doding Haleluya)
 
 Lirik Doding Haleluya (© GKPS) **tidak pernah masuk ke GitHub**. Liriknya disimpan di `private-data/` (diabaikan Git) dan hanya ikut ke situs Cloudflare Pages, yang seluruh halamannya dikunci kata sandi oleh `functions/_middleware.js`.

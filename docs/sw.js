@@ -2,7 +2,7 @@
 // - Page (navigation): network first, cached copy when offline.
 // - Hashed build assets, data/*.json, icons: cache first (they only change by file name or rebuild).
 // Bump CACHE when the data files change so old copies are dropped.
-const CACHE = 'pustaha-v1';
+const CACHE = 'pustaha-v2';
 const PRECACHE = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
