@@ -55,6 +55,8 @@ import {
   BibleCorpus,
   findVerseByReference,
   getLoadedBibleCorpus,
+  kamusMeaning,
+  kamusWordFor,
   loadBibleCorpus,
   lookupIndonesianWord,
   lookupSimalungunWord,
@@ -628,8 +630,8 @@ export function translateOfflineInstant(
     sudah: 'domma',
     udah: 'domma',
     belum: 'lape',
-    tidak: 'lang',
-    gak: 'lang',
+    tidak: 'seng',
+    gak: 'seng',
     nggak: 'seng',
     jangan: 'ulang',
     makan: 'mangan',
@@ -788,8 +790,27 @@ export function translateOfflineInstant(
         });
         return wrap(mapped);
       }
+      // A word the Simalungun Bible uses often and consistently for this one wins
+      // ("tidur" → "modom"); otherwise the Balai Bahasa dictionary, which has everyday
+      // words the Bible lacks ("sekolah" → "sikolah").
+      const corpusTop = corpus ? lookupIndonesianWord(corpus, clean, 1)[0] : undefined;
+      const corpusRow = corpusTop ? corpus?.bySmgWord.get(corpusTop.simalungun) : undefined;
+      const corpusIsStrong = Boolean(corpusRow && corpusRow[1] >= 50 && corpusRow[2][0]?.[0] === clean && corpusRow[2][0][1] >= 0.4);
+      const fromKamus = corpus && !corpusIsStrong ? kamusWordFor(corpus, clean) : null;
+      if (fromKamus) {
+        breakdown.push({
+          word: fromKamus[0],
+          meaning: clean,
+          partOfSpeech: fromKamus[1] || 'lema',
+          morphologyNote: `Kamus Balai Bahasa 2015${fromKamus[3] ? ` (label ${fromKamus[3]})` : ''}`,
+        });
+        return wrap(fromKamus[0]);
+      }
+      // A word the Simalungun Bible itself uses often ("buku", "raja") stays as it is,
+      // rather than taking a weak statistical guess ("buku" → "buku-buku", a wart).
+      if (!corpusIsStrong && (corpus?.bySmgWord.get(clean)?.[1] ?? 0) >= 20) return tok;
       // Fall back to the word lexicon learned from the parallel Bible.
-      const fromCorpus = corpus ? lookupIndonesianWord(corpus, clean, 1)[0] : undefined;
+      const fromCorpus = corpusTop;
       if (fromCorpus) {
         breakdown.push({
           word: fromCorpus.simalungun,
@@ -815,6 +836,16 @@ export function translateOfflineInstant(
       // ("Ulang ma mabiar ho" = "jangan takut", "holong ni Naibata" = "kasih Allah").
       // Punctuation attached to them is kept.
       if (['ma', 'do', 'pe', 'ni'].includes(clean)) return lead + trail;
+      const fromKamus = corpus ? kamusMeaning(corpus, clean) : null;
+      if (fromKamus) {
+        breakdown.push({
+          word: clean,
+          meaning: fromKamus.row[2].slice(0, 2).join('; '),
+          partOfSpeech: fromKamus.row[1] || 'lema',
+          morphologyNote: `Kamus Balai Bahasa 2015${fromKamus.row[3] ? ` (label ${fromKamus.row[3]})` : ''}`,
+        });
+        return wrap(fromKamus.meaning);
+      }
       // Possessive clitics: "atei-Mu" → "hati-Mu", "goran-Ni" → "nama-Nya".
       const clitic = clean.match(/^(.+)-(mu|ni|ku|hu|ta)$/);
       if (clitic) {
@@ -866,9 +897,6 @@ export function translateOfflineInstant(
   if (/^[A-Z]/.test(rawText.trim()) && finalSentence) {
     finalSentence = finalSentence[0].toUpperCase() + finalSentence.slice(1);
   }
-  if (resolvedDirection === 'id-to-smg' && style === 'santai' && finalSentence && !/\b(da|tene)\b/i.test(finalSentence)) {
-    finalSentence = `${finalSentence.replace(/[.!?]+$/, '')}, da!`;
-  }
 
   return {
     detectedSourceLanguage:
@@ -885,7 +913,7 @@ export function translateOfflineInstant(
       topiPasir: finalSentence.replace(/\blang\b/gi, 'seng'),
       jaheJahe: finalSentence,
       linguisticNote:
-        'Terjemahan kata per kata dari kamus kilat aplikasi dan korpus paralel Alkitab (Bibel Simalungun 2007 ↔ TB). Variasi dialek di atas hanya perkiraan dengan aturan sederhana dan belum diverifikasi penutur asli.',
+        'Terjemahan kata per kata dari kamus kilat aplikasi, Kamus Bahasa Simalungun–Indonesia (Balai Bahasa, 2015) dan korpus paralel Alkitab (Bibel Simalungun 2007 ↔ TB). Variasi dialek di atas hanya perkiraan dengan aturan sederhana dan belum diverifikasi penutur asli.',
     },
     wordBreakdown:
       breakdown.length > 0
